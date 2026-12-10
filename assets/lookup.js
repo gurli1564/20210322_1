@@ -84,10 +84,12 @@
     };
   };
 
-  const fetchReport = async (plate, variant) => {
+  const fetchReport = async (plate, variant, token) => {
     const api = window.MALGEUN_API_URL;
     if (!api) return { ...EXAMPLES[variant], isExample: true };
-    const res = await fetch(`${api}?plate=${encodeURIComponent(plate)}`, { headers: { Accept: 'application/json' } });
+    const headers = { Accept: 'application/json' };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const res = await fetch(`${api}?plate=${encodeURIComponent(plate)}`, { headers });
     if (!res.ok) throw new Error(`조회 서버가 ${res.status} 응답을 보냈어요`);
     return { ...validate(await res.json()), isExample: false };
   };
@@ -430,16 +432,83 @@
     return frag;
   };
 
+  /* ---------- owner verification step (shown between the plate number and the report) ---------- */
+  const AUTH_METHODS = [
+    { id: 'phone', label: '휴대폰 본인인증', desc: '통신사 본인확인' },
+    { id: 'app', label: '간편인증', desc: '카카오톡·네이버·토스·PASS 등 앱으로 인증' },
+    { id: 'cert', label: '인증서 인증', desc: '공동인증서·금융인증서' },
+  ];
+
+  const buildAuth = (plate, ctx) => {
+    const frag = document.createDocumentFragment();
+    const connected = !!window.MALGEUN_API_URL;
+    if (!connected) {
+      frag.append(el('div', { class: 'rp-banner' },
+        el('strong', { text: '본인인증 연결 전 · 예시 화면' }),
+        el('span', { text: '실제 인증은 진행되지 않아요. 이름·전화번호·주민등록번호는 입력받지도, 저장하지도 않아요.' })));
+    }
+
+    const steps = el('ol', { class: 'rp-steps', 'aria-label': '진행 단계' });
+    ['차량번호 입력', '소유자 본인인증', '리포트 확인'].forEach((label, i) => {
+      const li = el('li', { class: i === 0 ? 'is-done' : (i === 1 ? 'is-now' : ''), text: label });
+      if (i === 1) li.setAttribute('aria-current', 'step');
+      steps.append(li);
+    });
+
+    const status = el('p', { class: 'rp-auth-status', role: 'status', 'aria-live': 'polite' });
+    const proceed = el('button', { type: 'button', class: 'btn btn-primary rp-auth-go', text: '예시 리포트 보기' });
+    proceed.hidden = true;
+    proceed.addEventListener('click', () => ctx.done(''));
+
+    const setStatus = (text, bad) => { status.textContent = text; status.classList.toggle('is-error', !!bad); };
+    const list = el('div', { class: 'rp-methods', role: 'group', 'aria-label': '인증 방법' });
+    const buttons = AUTH_METHODS.map((m) => {
+      const b = el('button', { type: 'button', class: 'rp-method', 'aria-pressed': 'false' },
+        el('strong', { text: m.label }), el('span', { text: m.desc }));
+      b.addEventListener('click', async () => {
+        buttons.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        proceed.hidden = true;
+        const hook = window.MALGEUN_AUTH;
+        if (hook && typeof hook.start === 'function') {
+          setStatus('인증을 진행하는 중이에요…');
+          try {
+            const token = await hook.start(m.id, plate);
+            if (!token) throw new Error('인증 결과를 받지 못했어요.');
+            if (!/^[\x21-\x7e]+$/.test(String(token))) throw new Error('인증 결과의 형식이 올바르지 않아요.');
+            ctx.done(String(token));
+          } catch (err) { setStatus(`인증하지 못했어요. ${err.message}`, true); }
+          return;
+        }
+        if (connected) { setStatus('본인인증이 연결되어 있지 않아 진행할 수 없어요.', true); return; }
+        setStatus(`‘${m.label}’은 아직 연결되지 않았어요. 연결되더라도 인증 정보는 인증기관 창에서 입력하고, 이 사이트는 받지 않는 방식으로 만들 예정이에요. 지금은 예시 리포트로 화면만 볼 수 있어요.`);
+        proceed.hidden = false;
+      });
+      list.append(b);
+      return b;
+    });
+
+    const back = el('button', { type: 'button', class: 'btn btn-sm btn-outline-dark rp-again', text: '차량번호 다시 입력' });
+    back.addEventListener('click', () => { document.getElementById('plate').focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+    frag.append(el('section', { class: 'rp-card rp-auth' },
+      steps,
+      el('p', { class: 'rp-auth-plate', text: `입력한 번호 ${plate}` }),
+      el('h3', { text: '차량 소유자 본인인증이 필요해요' }),
+      el('p', { class: 'rp-auth-lead', text: '본인 확인이 끝나면 인증된 소유자 이름과 차량번호로 리포트를 조회해요. 인증 방법을 선택하세요.' }),
+      list, status, proceed), back);
+    return frag;
+  };
+
   /* ---------- wiring ---------- */
   const msg = document.getElementById('plateMsg');
   const say = (text, bad) => { msg.textContent = text; msg.classList.toggle('is-error', !!bad); };
-  const state = { plate: '', variant: 'inspected' };
+  const state = { plate: '', variant: 'inspected', token: '' };
 
   const show = async () => {
     section.hidden = false;
     root.replaceChildren(el('p', { class: 'rp-loading', text: '리포트를 만드는 중…' }));
     try {
-      const data = await fetchReport(state.plate, state.variant);
+      const data = await fetchReport(state.plate, state.variant, state.token);
       const ctx = { variant: state.variant, setVariant: (k) => { state.variant = k; show(); } };
       root.replaceChildren(buildReport(data, state.plate, ctx));
     } catch (err) {
@@ -447,7 +516,13 @@
     }
   };
 
-  form.addEventListener('submit', async (e) => {
+  const showAuth = () => {
+    section.hidden = false;
+    state.token = '';
+    root.replaceChildren(buildAuth(state.plate, { done: (token) => { state.token = token; show(); } }));
+  };
+
+  form.addEventListener('submit', (e) => {
     e.preventDefault();
     const plate = form.plate.value.trim();
     if (!PLATE.test(plate)) {
@@ -457,7 +532,7 @@
     }
     say('');
     state.plate = plate;
-    await show();
+    showAuth();
     section.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 })();

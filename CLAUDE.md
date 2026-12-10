@@ -6,7 +6,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Personal learning repository (`20210322_1`). `test.txt` is a placeholder README written in Korean. The owner writes in Korean (file contents, commit messages), so match the user's language in replies.
 
-The main project is **맑은차**, a static demo landing page for a used-car history-report service, built in the style of a used-car "매물 리포트" site. It is a **learning demo with an invented brand**: all vehicles, reviews, and figures are fake sample data and are labelled as such on the page. Do not add the real reference site's name, company details, statistics, or real-looking testimonials.
+The main project is **맑은차**, a static Korean-language site that helps people check a used car before buying: a mileage-consistency checker, a saved pre-purchase checklist, and short explainers. It is a personal project, not a company: there is no backend, no vehicle-history lookup, and no inspection/sales service.
+
+**Content rules (the owner wants a "real" site, not a fake one):**
+- Do not add invented testimonials, statistics, listings, promotions, company details, or services the site does not actually provide. Anything illustrative must be visibly labelled "예시".
+- The page was modelled on the structure of a real Korean used-car report service. Do not copy that service's name, copy, taglines, figures, or branding.
+- The owner plans to publish publicly (e.g. GitHub Pages) only at the very end, when the site is finished. Do not enable Pages or change repo visibility before they say so. A private preview exists as a claude.ai artifact published from these same files.
 
 ## Running and checking
 
@@ -20,7 +25,10 @@ There are no automated tests; verify UI changes in a browser (Playwright/Chromiu
 
 ## Structure
 
-- `index.html` — the entire page (header, hero, report tabs, AI recommendation, inspection comparison, reviews, FAQ, footer). Section ids (`#report`, `#ai`, `#inspection`, `#reviews`, `#faq`) are the nav anchor targets.
-- `assets/styles.css` — all styling; design tokens are CSS custom properties in `:root`. Single breakpoints at 900px and 520px.
-- `assets/script.js` — one IIFE wiring up: mobile menu, the hero plate form (validates Korean plate format; **demo only, sends nothing**), the ARIA tab widget in `#report`, and the `#ai` section, which filters the in-file `CARS` sample array and re-renders `#carList` with DOM APIs (no `innerHTML` for data).
-- Fonts: Pretendard loaded from the jsDelivr CDN with system Korean fallbacks. Note the cloud sandbox blocks that host, so screenshots taken there show fallback fonts.
+- `index.html` — the entire page. Section ids (`#report`, `#mileage`, `#inspection`, `#checklist`, `#faq`) are the nav anchor targets.
+- `assets/styles.css` — all styling; design tokens are CSS custom properties in `:root`. Breakpoints at 900px and 520px.
+- `assets/script.js` — one IIFE wiring up: mobile menu; the ARIA tab widget in `#report`; the mileage checker in `#mileage`; and the checklist in `#checklist`.
+  - Mileage checker: rows are built with DOM APIs, `compute()` re-reads them on every input, sorts by date, and flags segments where mileage decreases ("역전") or the annualised pace exceeds `HIGH_PACE_KM_PER_YEAR` over spans of at least `MIN_SPAN_DAYS` ("빠름"). It also redraws the SVG chart and table. Everything runs client-side; nothing is sent anywhere.
+  - Checklist: checkbox state is stored in `localStorage` under `malgeuncha-checklist-v1`, wrapped in try/catch because storage can be unavailable (e.g. the artifact sandbox). Checkbox `data-id`s are the stored keys, so keep existing ids stable when editing items.
+- Fonts: Pretendard loaded from jsDelivr's `/npm/` path (the `/gh/` path is blocked by the artifact sandbox's CSP) with system Korean fallbacks. The cloud sandbox blocks that host, so screenshots taken there show fallback fonts.
+- Artifact publishing: only `/npm/`-style jsDelivr, cdnjs, unpkg and Google Fonts hosts may be loaded, and remote images do not load.

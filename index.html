@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>맑은차 | 중고차, 숨은 이력까지 한눈에</title>
+  <meta name="description" content="차량번호만 입력하면 사고·판금·정비·주행거리 이력을 한 장의 리포트로. 중고차 구매 전 꼭 확인하세요. (학습용 데모 사이트)">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+
+<header class="site-header" id="top">
+  <div class="container header-inner">
+    <a class="logo" href="#top" aria-label="맑은차 홈">
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="currentColor"/><path d="M8 14.5l4 4 8-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>맑은차</span>
+    </a>
+    <nav class="nav" id="nav" aria-label="주요 메뉴">
+      <a href="#report">매물 리포트</a>
+      <a href="#ai">AI 추천</a>
+      <a href="#inspection">검수센터</a>
+      <a href="#reviews">후기</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="btn btn-primary btn-sm header-cta" href="#hero-form">리포트 조회</a>
+    <button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="nav" aria-label="메뉴 열기">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<main>
+  <!-- HERO -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow">중고차 매물 리포트</p>
+        <h1>성능지엔 없던<br><em>숨은 이력</em>까지<br>한눈에 확인하세요</h1>
+        <p class="lead">차량번호만 입력하면 사고·판금·정비·주행거리 이력을 한 장의 리포트로 정리해 드려요. 계약 전에, 3분이면 충분합니다.</p>
+
+        <form class="hero-form" id="hero-form" novalidate>
+          <label class="sr-only" for="plate">차량번호</label>
+          <input id="plate" name="plate" type="text" inputmode="text" autocomplete="off" placeholder="차량번호 입력 (예: 12가 3456)" maxlength="12">
+          <button class="btn btn-primary" type="submit">무료로 조회하기</button>
+        </form>
+        <p class="form-msg" id="formMsg" role="status" aria-live="polite"></p>
+
+        <ul class="trust">
+          <li>회원가입 시 30% 할인 쿠폰</li>
+          <li>이력 조회 3분 이내</li>
+          <li>1:1 문의 지원</li>
+        </ul>
+      </div>
+
+      <div class="hero-visual" aria-label="매물 리포트 미리보기 예시">
+        <div class="report-card">
+          <div class="report-head">
+            <div>
+              <p class="car-name">샘플 SUV 2.0 디젤</p>
+              <p class="car-meta">2017년형 · 82,400km · 12가 ****</p>
+            </div>
+            <span class="badge badge-warn">주의 3건</span>
+          </div>
+          <ul class="finding-list">
+            <li><span class="dot dot-danger"></span><div><strong>운전석 앞문 판금</strong><small>2021.03 · 보험 처리 이력 확인</small></div></li>
+            <li><span class="dot dot-warn"></span><div><strong>뒷 휀더 교환 의심</strong><small>정비 기록과 성능지 내용 불일치</small></div></li>
+            <li><span class="dot dot-ok"></span><div><strong>엔진오일 교환 정상</strong><small>최근 2년간 정기 교환 6회</small></div></li>
+          </ul>
+          <div class="report-foot">
+            <span>종합 의견</span>
+            <strong>가격 협상 시 근거 자료로 활용하세요</strong>
+          </div>
+        </div>
+        <div class="float-chip chip-1">성능지와 다른 부분 발견</div>
+        <div class="float-chip chip-2">주행거리 검증 완료</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VALUE STRIP -->
+  <section class="strip">
+    <div class="container strip-grid">
+      <div><strong>사고·판금</strong><span>외판 교환·수리 이력</span></div>
+      <div><strong>정비 내역</strong><span>오일·소모품 교환 기록</span></div>
+      <div><strong>주행거리</strong><span>계기판 조작 의심 탐지</span></div>
+      <div><strong>보험 이력</strong><span>보험 처리·보상 내역</span></div>
+    </div>
+  </section>
+
+  <!-- REPORT PREVIEW (interactive) -->
+  <section class="section" id="report">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">강력한 매물 리포트</p>
+        <h2>차량의 숨겨진 정보와 이력을<br>한 장으로 살펴보세요</h2>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="리포트 항목">
+        <button role="tab" id="tab-body" aria-selected="true" aria-controls="panel-body" class="tab is-active">외관 이력</button>
+        <button role="tab" id="tab-service" aria-selected="false" aria-controls="panel-service" class="tab" tabindex="-1">정비 이력</button>
+        <button role="tab" id="tab-km" aria-selected="false" aria-controls="panel-km" class="tab" tabindex="-1">주행거리</button>
+      </div>
+
+      <div class="tab-panels">
+        <div role="tabpanel" id="panel-body" aria-labelledby="tab-body" class="panel is-active">
+          <div class="panel-grid">
+            <div class="panel-text">
+              <h3>어디를 고쳤는지, 한눈에</h3>
+              <p>패널별로 교환·판금·도색 이력을 표시해 드려요. 성능지에는 한 줄로만 적혀 있던 내용도 시기와 함께 확인할 수 있습니다.</p>
+              <ul class="check-list">
+                <li>외판 패널별 교환·판금 표시</li>
+                <li>수리 시기와 보험 처리 여부</li>
+                <li>성능지 기재 내용과 자동 비교</li>
+              </ul>
+            </div>
+            <div class="panel-visual">
+              <svg viewBox="0 0 320 170" class="car-svg" role="img" aria-label="차량 상단 투시도: 운전석 앞문과 뒷 휀더가 표시됨">
+                <rect x="30" y="20" width="260" height="130" rx="44" fill="#F1F4F8" stroke="#C9D2DE" stroke-width="2"/>
+                <rect x="60" y="38" width="72" height="94" rx="12" fill="#fff" stroke="#C9D2DE"/>
+                <rect x="140" y="38" width="48" height="94" rx="8" fill="#E8EDF3" stroke="#C9D2DE"/>
+                <rect x="196" y="38" width="60" height="94" rx="12" fill="#fff" stroke="#C9D2DE"/>
+                <rect x="60" y="38" width="72" height="44" rx="10" fill="#F04438" fill-opacity=".85"/>
+                <rect x="196" y="100" width="60" height="32" rx="10" fill="#FFB020" fill-opacity=".9"/>
+                <text x="96" y="64" text-anchor="middle" font-size="11" fill="#fff" font-weight="700">판금</text>
+                <text x="226" y="120" text-anchor="middle" font-size="11" fill="#3a2a00" font-weight="700">교환 의심</text>
+              </svg>
+              <div class="legend"><span><i class="dot dot-danger"></i>판금</span><span><i class="dot dot-warn"></i>교환 의심</span><span><i class="dot dot-ok"></i>이상 없음</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div role="tabpanel" id="panel-service" aria-labelledby="tab-service" class="panel" hidden>
+          <div class="panel-grid">
+            <div class="panel-text">
+              <h3>정비 기록이 곧 보증의 근거</h3>
+              <p>엔진오일 교환 내역은 보증수리를 받을 때 꼭 필요한 자료예요. 정비소 입고 기록을 시간순으로 정리해 드립니다.</p>
+              <ul class="check-list">
+                <li>엔진오일·미션오일 교환 시기</li>
+                <li>리콜·엔진 관련 정비 기록</li>
+                <li>소모품 교환 주기 확인</li>
+              </ul>
+            </div>
+            <div class="panel-visual">
+              <ol class="timeline">
+                <li><time>2024.08</time><span>엔진오일 교환 · 78,100km</span></li>
+                <li><time>2023.11</time><span>브레이크 패드 교환 · 69,800km</span></li>
+                <li><time>2023.02</time><span>리콜 점검 입고 · 61,200km</span></li>
+                <li><time>2022.05</time><span>엔진오일 교환 · 50,300km</span></li>
+              </ol>
+            </div>
+          </div>
+        </div>
+
+        <div role="tabpanel" id="panel-km" aria-labelledby="tab-km" class="panel" hidden>
+          <div class="panel-grid">
+            <div class="panel-text">
+              <h3>계기판 숫자, 믿어도 될까요?</h3>
+              <p>검사·정비·보험 기록에 남은 주행거리를 이어 보면 갑자기 줄어든 구간이 드러납니다.</p>
+              <ul class="check-list">
+                <li>기록별 주행거리 추이 그래프</li>
+                <li>역전 구간 자동 표시</li>
+                <li>연평균 주행거리와 비교</li>
+              </ul>
+            </div>
+            <div class="panel-visual">
+              <svg viewBox="0 0 320 180" class="chart" role="img" aria-label="주행거리 추이 그래프: 2022년 이후 주행거리가 줄어든 구간이 있음">
+                <g stroke="#E3E8EF"><line x1="30" y1="20" x2="310" y2="20"/><line x1="30" y1="70" x2="310" y2="70"/><line x1="30" y1="120" x2="310" y2="120"/><line x1="30" y1="150" x2="310" y2="150" stroke="#C9D2DE"/></g>
+                <polyline fill="none" stroke="#0E1A2B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="40,140 100,110 160,72 220,28 280,96"/>
+                <g fill="#0E1A2B"><circle cx="40" cy="140" r="4"/><circle cx="100" cy="110" r="4"/><circle cx="160" cy="72" r="4"/><circle cx="220" cy="28" r="4"/></g>
+                <circle cx="280" cy="96" r="7" fill="#F04438"/>
+                <text x="232" y="128" font-size="11" fill="#F04438" font-weight="700" text-anchor="middle">주행거리 역전</text>
+                <g font-size="10" fill="#6B7787" text-anchor="middle"><text x="40" y="168">2018</text><text x="100" y="168">2019</text><text x="160" y="168">2020</text><text x="220" y="168">2021</text><text x="280" y="168">2023</text></g>
+              </svg>
+              <p class="chart-note">※ 예시 그래프입니다.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AI RECOMMEND (interactive) -->
+  <section class="section section-dark" id="ai">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow eyebrow-light">맑은차 AI 추천</p>
+        <h2>머리 아프게 직접 비교하는 건<br>이제 그만</h2>
+        <p class="sub">조건만 고르면 비슷한 매물을 한꺼번에 비교해 보여드려요.</p>
+      </div>
+
+      <div class="ai-box">
+        <form class="ai-form" id="aiForm">
+          <fieldset>
+            <legend>차종</legend>
+            <div class="chips" id="typeChips">
+              <button type="button" class="chip is-active" data-type="all" aria-pressed="true">전체</button>
+              <button type="button" class="chip" data-type="세단" aria-pressed="false">세단</button>
+              <button type="button" class="chip" data-type="SUV" aria-pressed="false">SUV</button>
+              <button type="button" class="chip" data-type="경차" aria-pressed="false">경차</button>
+            </div>
+          </fieldset>
+          <div class="range-row">
+            <label for="budget">예산 <strong id="budgetOut">2,500만원</strong> 이하</label>
+            <input id="budget" type="range" min="500" max="5000" step="100" value="2500">
+          </div>
+          <label class="check-row"><input type="checkbox" id="cleanOnly"> 무사고 매물만 보기</label>
+        </form>
+
+        <div class="ai-result">
+          <p class="result-count" id="resultCount" aria-live="polite"></p>
+          <ul class="car-list" id="carList"></ul>
+        </div>
+      </div>
+      <p class="demo-note">※ 아래 매물은 화면 구성을 위한 가상의 샘플 데이터입니다.</p>
+    </div>
+  </section>
+
+  <!-- INSPECTION -->
+  <section class="section" id="inspection">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">검수센터</p>
+        <h2>차 밑까지 직접 보고,<br>끝까지 확인하세요</h2>
+        <p class="sub">리포트로 거른 매물은 전문 검수로 한 번 더 확인할 수 있어요.</p>
+      </div>
+
+      <div class="compare">
+        <article class="compare-card">
+          <h3>출장 검수</h3>
+          <p class="compare-tag">기본</p>
+          <ul>
+            <li>언더커버를 탈거하지 않고 점검</li>
+            <li>외관·내장·시운전 위주 확인</li>
+            <li>하부 상태는 육안으로 제한적 확인</li>
+          </ul>
+        </article>
+        <article class="compare-card compare-pro">
+          <h3>리프트 검수</h3>
+          <p class="compare-tag">추천</p>
+          <ul>
+            <li>리프트로 띄워 하부 전체 확인</li>
+            <li>언더커버 탈거 후 누유·부식 점검</li>
+            <li>성능보험 보상 연계 안내</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="cta-line">
+        <p>🎁 첫 예약 고객께 주유권 증정 <small>(데모 문구)</small></p>
+        <a class="btn btn-dark" href="#hero-form">검수 예약하기</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- REVIEWS -->
+  <section class="section section-soft" id="reviews">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">이용 후기</p>
+        <h2>리포트 덕분에 달라진 선택</h2>
+        <p class="sub">※ 서비스 화면 구성을 보여 주기 위한 샘플 후기입니다. 실제 이용자 후기가 아닙니다.</p>
+      </div>
+      <div class="review-grid">
+        <figure class="review">
+          <figcaption><strong>샘플 SUV</strong><span>2016년형</span></figcaption>
+          <blockquote>무사고라던 차에서 문짝 판금 이력이 나왔어요. 계약 전에 알아서 다행입니다.</blockquote>
+        </figure>
+        <figure class="review">
+          <figcaption><strong>샘플 세단</strong><span>2018년형</span></figcaption>
+          <blockquote>성능지엔 없던 트렁크 교환 내역을 근거로 가격을 조금 깎았어요.</blockquote>
+        </figure>
+        <figure class="review">
+          <figcaption><strong>샘플 경차</strong><span>2015년형</span></figcaption>
+          <blockquote>정비 기록에서 주행거리가 이상한 구간을 발견해서 다른 매물을 골랐습니다.</blockquote>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" id="faq">
+    <div class="container narrow">
+      <div class="section-head">
+        <p class="eyebrow">자주 묻는 질문</p>
+        <h2>궁금한 점이 있으신가요?</h2>
+      </div>
+      <div class="faq">
+        <details>
+          <summary>리포트는 어떻게 발급하나요?</summary>
+          <p>차량번호를 입력하면 이력을 모아 리포트로 정리해 드립니다. (데모 사이트라 실제 조회는 동작하지 않습니다.)</p>
+        </details>
+        <details>
+          <summary>성능지와 무엇이 다른가요?</summary>
+          <p>성능지는 점검 시점의 상태를 기록하고, 리포트는 정비·보험 등 과거 기록을 시간순으로 모아 비교해 줍니다. 두 자료를 함께 보면 더 정확해요.</p>
+        </details>
+        <details>
+          <summary>리프트 검수는 얼마나 걸리나요?</summary>
+          <p>차량 상태에 따라 다르며, 보통 1~2시간 안팎으로 안내해 드립니다. (예시 답변)</p>
+        </details>
+        <details>
+          <summary>개인정보는 안전한가요?</summary>
+          <p>이 사이트는 학습용 데모로, 입력한 값을 서버로 전송하거나 저장하지 않습니다.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- FINAL CTA -->
+  <section class="final-cta">
+    <div class="container">
+      <h2>함께 만들어가는<br>투명한 중고차 시장</h2>
+      <a class="btn btn-light" href="#hero-form">지금 리포트 조회하기</a>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div>
+      <a class="logo logo-light" href="#top">
+        <svg width="24" height="24" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="currentColor"/><path d="M8 14.5l4 4 8-9" fill="none" stroke="#0E1A2B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>맑은차</span>
+      </a>
+      <p class="footer-note">이 사이트는 중고차 이력 조회 서비스의 구성을 연습하기 위해 만든 <strong>학습용 데모</strong>입니다. 실제 서비스·회사·후기·수치와 관련이 없으며, 표시된 모든 데이터는 가상의 샘플입니다.</p>
+    </div>
+    <ul class="footer-links">
+      <li><a href="#faq">고객센터</a></li>
+      <li><a href="#top">회사소개</a></li>
+      <li><a href="#top">이용약관</a></li>
+      <li><a href="#top">개인정보처리방침</a></li>
+    </ul>
+  </div>
+</footer>
+
+<script src="assets/script.js"></script>
+</body>
+</html>

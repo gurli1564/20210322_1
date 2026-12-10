@@ -344,6 +344,26 @@ h2 { font-size: clamp(27px, 3.6vw, 38px); line-height: 1.3; letter-spacing: -0.0
 .rp-cta { display: grid; gap: 2px; padding: 18px 20px; border-radius: 16px; background: var(--ink); color: #fff; }
 .rp-cta span { color: #8cecd0; font-size: 14px; font-weight: 700; }
 .rp-cta:hover { background: #16263d; }
+.rp-badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rp-noperf-badge { display: inline-block; font-size: 12px; font-weight: 800; color: #9a6200; background: #fff1d6; border: 1px solid #f1d28a; border-radius: 6px; padding: 2px 8px; }
+.rp-switch { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.rp-switch button { padding: 6px 12px; border-radius: 999px; border: 1px solid #e3c47a; background: #fff; color: #7a4d00; font-size: 12px; font-weight: 700; }
+.rp-switch button[aria-pressed="true"] { background: #7a4d00; border-color: #7a4d00; color: #fff; }
+.rp-4view { width: 100%; height: auto; }
+.rp-diag .rp-sub { margin-top: 10px; }
+.rp-special { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rp-special div { background: var(--soft); border-radius: 12px; padding: 14px; display: grid; gap: 2px; text-align: center; }
+.rp-special small { color: var(--muted); font-size: 12px; }
+.rp-special strong { font-size: 15px; color: var(--primary-dark); }
+.rp-special .is-yes { background: #fde8e6; }
+.rp-special .is-yes strong { color: #b42318; }
+.rp-owners { margin-top: 12px; }
+.rp-owners li { display: grid; grid-template-columns: 90px 1fr; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.rp-owners time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.noperf-row { display: flex; align-items: center; gap: 10px; margin: 10px 0 4px; padding: 10px 12px; border-radius: 10px; background: #fff8e8; border: 1px solid #f1d28a; font-weight: 700; font-size: 14px; cursor: pointer; }
+.noperf-row input { width: 18px; height: 18px; flex: none; accent-color: var(--primary); }
+.noperf-row small { color: #7a4d00; font-weight: 500; }
+.perf-panels.is-off { opacity: .45; pointer-events: none; }
 .rp-chart { width: 100%; height: auto; }
 .rp-pricecards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
 .rp-pricecards div { background: var(--soft); border-radius: 12px; padding: 12px 14px; display: grid; gap: 2px; }

@@ -63,6 +63,9 @@
     mismatch: { label: '기록 불일치', color: '#F04438', text: '#fff' },
     typediff: { label: '수리 유형 다름', color: '#FF8A1F', text: '#fff' },
     unins: { label: '보험 이력 없음', color: '#FFD166', text: '#4a3500' },
+    // only used when the car has no inspection record (perf === null)
+    repaironly: { label: '수리 이력만 있음', color: '#8B5CF6', text: '#fff' },
+    unknown: { label: '기록 없음', color: '#EEF2F6', text: '#6B7787' },
   };
 
   /* ---------- Build form controls ---------- */
@@ -122,8 +125,9 @@
 
   /* ---------- Read state ---------- */
   const readState = () => {
-    const perf = {};
-    perfBox.querySelectorAll('select[data-panel]').forEach((s) => { perf[s.dataset.panel] = s.value; });
+    const noPerf = document.getElementById('bNoPerf').checked;
+    const perf = noPerf ? null : {};
+    if (!noPerf) perfBox.querySelectorAll('select[data-panel]').forEach((s) => { perf[s.dataset.panel] = s.value; });
     const repairs = [];
     repairRows.querySelectorAll('.repair-row').forEach((li) => {
       const panel = li.querySelector('.r-panel').value;
@@ -150,12 +154,14 @@
     const byPanel = {};
     repairs.forEach((r) => { (byPanel[r.panel] = byPanel[r.panel] || []).push(r); });
 
+    const noPerf = perf === null;
     return PANELS.map(([id, name, group]) => {
-      const mark = perf[id] || '정상';
+      const mark = noPerf ? null : (perf[id] || '정상');
       const rs = byPanel[id] || [];
       const types = [...new Set(rs.map((r) => r.type))];
       let status;
-      if (mark === '정상' && !rs.length) status = 'ok';
+      if (noPerf) status = rs.length ? 'repaironly' : 'unknown';
+      else if (mark === '정상' && !rs.length) status = 'ok';
       else if (mark === '정상') status = 'mismatch';
       else if (!rs.length) status = 'unins';
       else status = types.includes(PERF_TO_REPAIR[mark]) ? 'match' : 'typediff';
@@ -170,12 +176,20 @@
       case 'mismatch': return `성능점검기록부에는 “정상”인데 보험 수리 이력에는 ${repairTxt} 기록이 있어요.`;
       case 'typediff': return `성능점검기록부는 “${r.mark}”, 보험 수리 이력은 ${repairTxt}으로 유형이 달라요.`;
       case 'unins': return `성능점검기록부에 “${r.mark}” 표시가 있지만 보험 수리 이력은 없어요. 보험 처리 없이 수리했을 수 있어요.`;
+      case 'repaironly': return `보험 수리 이력에 ${repairTxt} 기록이 있어요. 성능기록부가 없어 점검 결과와는 비교할 수 없어요.`;
       case 'match': return `성능점검기록부(“${r.mark}”)와 보험 수리 이력(${repairTxt})이 일치해요.`;
       default: return '';
     }
   };
 
-  const opinion = (counts, repairCount) => {
+  const opinion = (counts, repairCount, noPerf = false) => {
+    if (noPerf) {
+      return {
+        level: 'warn',
+        title: '성능기록부 없음',
+        body: `개인 거래 차량 등은 성능점검기록부가 없을 수 있어요. 보험 수리 이력${repairCount ? ` ${repairCount}건` : ''}만으로는 자비로 고친 수리와 현재 상태를 알 수 없으니, 판매자에게 정비 내역을 요청하고 직접 점검(가능하면 리프트 점검)을 받아 보세요.`,
+      };
+    }
     if (counts.mismatch) {
       return {
         level: 'bad',
@@ -242,7 +256,8 @@
     const results = analyse(state);
     const counts = { ok: 0, match: 0, mismatch: 0, typediff: 0, unins: 0 };
     results.forEach((r) => { counts[r.status] += 1; });
-    const op = opinion(counts, state.repairs.length);
+    const noPerf = state.perf === null;
+    const op = opinion(counts, state.repairs.length, noPerf);
 
     out.replaceChildren();
     if (isExample) out.append(el('p', { class: 'example-banner', text: '예시 데이터로 만든 리포트입니다. 실제 차량과 관계없어요.' }));
@@ -251,12 +266,15 @@
     const meta = [state.year ? `${state.year}년형` : '', state.km ? `${Number(state.km).toLocaleString('ko-KR')}km` : ''].filter(Boolean).join(' · ');
     const head = el('div', { class: 'out-head' },
       el('div', {}, el('h3', { text: state.name || '이름 없는 차량' }), el('p', { class: 'out-meta', text: meta || '연식·주행거리 미입력' })),
-      el('span', { class: `badge badge-${op.level}`, text: counts.mismatch ? `불일치 ${counts.mismatch}건` : (counts.typediff + counts.unins ? `확인 ${counts.typediff + counts.unins}건` : '차이 없음') }));
+      el('span', { class: `badge badge-${op.level}`, text: noPerf ? '성능기록부 없음' : (counts.mismatch ? `불일치 ${counts.mismatch}건` : (counts.typediff + counts.unins ? `확인 ${counts.typediff + counts.unins}건` : '차이 없음')) }));
     out.append(head);
 
     // summary tiles
     const tiles = el('div', { class: 'tiles' });
-    [['기록 불일치', counts.mismatch, 'bad'], ['유형 다름·이력 없음', counts.typediff + counts.unins, 'warn'], ['기록 일치', counts.match, 'ok']].forEach(([label, n, cls]) => {
+    (noPerf
+      ? [['수리 이력 부위', counts.repaironly, 'warn'], ['비교 가능', 0, 'ok']]
+      : [['기록 불일치', counts.mismatch, 'bad'], ['유형 다름·이력 없음', counts.typediff + counts.unins, 'warn'], ['기록 일치', counts.match, 'ok']]
+    ).forEach(([label, n, cls]) => {
       tiles.append(el('div', { class: `tile tile-${cls}` }, el('strong', { text: String(n) }), el('span', { text: label })));
     });
     out.append(tiles);
@@ -277,8 +295,8 @@
     out.append(diagWrap);
 
     // findings
-    const order = ['mismatch', 'typediff', 'unins', 'match'];
-    const findings = results.filter((r) => order.includes(r.status)).sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status));
+    const order = ['mismatch', 'typediff', 'unins', 'match', 'repaironly'];
+    const findings = results.filter((r) => order.includes(r.status) || r.status === 'repaironly').sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status));
     if (findings.length) {
       out.append(el('h4', { text: '부위별 비교 결과' }));
       const ul = el('ul', { class: 'findings' });
@@ -299,7 +317,7 @@
       const thead = el('thead', {}, el('tr', {}, ...['날짜', '부위', '유형', '비용', '점검기록부'].map((h) => el('th', { scope: 'col', text: h }))));
       const tbody = el('tbody');
       [...state.repairs].sort((a, b) => (a.date || '9').localeCompare(b.date || '9')).forEach((r) => {
-        const mark = state.perf[r.panel] || '정상';
+        const mark = noPerf ? '성능기록부 없음' : (state.perf[r.panel] || '정상');
         tbody.append(el('tr', {}, ...[fmtDate(r.date), LABEL[r.panel], r.type, r.cost === null ? '-' : `${r.cost.toLocaleString('ko-KR')}만원`, mark].map((t) => el('td', { text: t }))));
       });
       table.append(thead, tbody);
@@ -316,7 +334,9 @@
     document.getElementById('bName').value = ex.name;
     document.getElementById('bYear').value = ex.year;
     document.getElementById('bKm').value = ex.km;
-    perfBox.querySelectorAll('select[data-panel]').forEach((s) => { s.value = ex.perf[s.dataset.panel] || '정상'; });
+    document.getElementById('bNoPerf').checked = ex.perf === null;
+    syncNoPerf();
+    perfBox.querySelectorAll('select[data-panel]').forEach((s) => { s.value = (ex.perf && ex.perf[s.dataset.panel]) || '정상'; });
     repairRows.replaceChildren();
     ex.repairs.forEach((r) => addRepair(r));
   };
@@ -331,6 +351,11 @@
         { panel: 'quarter-r', type: '판금·도색', date: '2022-07-04', cost: 60 },
         { panel: 'trunk', type: '교환', date: '2020-11-23', cost: 95 },
       ],
+    },
+    private: {
+      name: '예시 소형 SUV 1.6 (개인 거래)', year: 2018, km: 61500,
+      perf: null,
+      repairs: [{ panel: 'door-rl', type: '판금·도색', date: '2022-02-10', cost: 55 }],
     },
     match: {
       name: '예시 중형 세단 2.0', year: 2019, km: 38700,
@@ -347,6 +372,13 @@
 
   const markEdited = () => { isExample = false; };
 
+  // When "no inspection record" is ticked, the per-panel selects are irrelevant
+  function syncNoPerf() {
+    const off = document.getElementById('bNoPerf').checked;
+    perfBox.classList.toggle('is-off', off);
+    perfBox.querySelectorAll('select').forEach((s) => { s.disabled = off; });
+  }
+
   /* ---------- Wire up ---------- */
   buildPerf();
   addRepair();
@@ -361,9 +393,12 @@
   document.getElementById('repairAdd').addEventListener('click', () => addRepair().querySelector('.r-panel').focus());
   document.getElementById('exMismatch').addEventListener('click', () => loadExample('mismatch'));
   document.getElementById('exMatch').addEventListener('click', () => loadExample('match'));
+  document.getElementById('exPrivate').addEventListener('click', () => loadExample('private'));
+  document.getElementById('bNoPerf').addEventListener('change', syncNoPerf);
   document.getElementById('bReset').addEventListener('click', () => {
     form.reset();
     perfBox.querySelectorAll('select[data-panel]').forEach((s) => { s.value = '정상'; });
+    syncNoPerf();
     repairRows.replaceChildren();
     addRepair();
     isExample = false;

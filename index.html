@@ -121,6 +121,7 @@
 
           <details class="bf-block" open>
             <summary>2. 성능점검기록부 상태 <small>(기본값: 모두 정상)</small></summary>
+            <label class="noperf-row"><input type="checkbox" id="bNoPerf"> 성능기록부 없음 <small>(개인 거래 등 점검기록부가 없는 차)</small></label>
             <div id="perfPanels" class="perf-panels"></div>
           </details>
 
@@ -134,6 +135,7 @@
             <button type="submit" class="btn btn-primary">리포트 만들기</button>
             <button type="button" class="btn btn-sm btn-outline-dark" id="exMismatch">예시 1: 기록이 다른 차</button>
             <button type="button" class="btn btn-sm btn-outline-dark" id="exMatch">예시 2: 기록이 일치하는 차</button>
+            <button type="button" class="btn btn-sm btn-outline-dark" id="exPrivate">예시 3: 성능기록부 없는 개인 차</button>
             <button type="button" class="btn btn-sm btn-outline-dark" id="bReset">초기화</button>
           </div>
         </form>

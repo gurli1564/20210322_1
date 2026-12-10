@@ -337,11 +337,6 @@
     frag.append(modeTabs ? card('외판·골격 주요 상태', modeTabs, diagBox) : card(noPerf ? '보험 수리 부위' : '외판·골격 주요 상태', diagBox));
     drawDiag(modeKeys[0]);
 
-    // 6) CTA to checklist
-    frag.append(el('a', { class: 'rp-cta', href: '#checklist' },
-      el('strong', { text: noPerf ? '점검기록부가 없다면 직접 점검이 더 중요해요' : '계약 전에 한 번 더' }),
-      el('span', { text: '체크리스트로 직접 확인할 항목 챙기기 →' })));
-
     // 7) special accidents + owners + insurance summary
     if (data.special) {
       const items = [['전손', data.special.total], ['침수', data.special.flood], ['도난', data.special.theft], ['렌트·영업용', data.special.rental]];

@@ -1,0 +1,334 @@
+(() => {
+  'use strict';
+
+  const E = window.MalgeunEngine;
+  const form = document.getElementById('plateForm');
+  const section = document.getElementById('plate-report');
+  const root = document.getElementById('rpRoot');
+  if (!E || !form || !section || !root) return;
+
+  const { el, svg, STATUS } = E;
+  const PLATE = /^\d{2,3}\s?[가-힣]\s?\d{4}$/;
+
+  /* ------------------------------------------------------------------
+   * Data source.
+   * With no backend configured, the report is built from EXAMPLE and is
+   * labelled as an example everywhere. To use real data, define
+   * window.MALGEUN_API_URL before this script loads; it must answer
+   * GET <url>?plate=12가3456 with JSON shaped like EXAMPLE (see CLAUDE.md).
+   * ------------------------------------------------------------------ */
+  const EXAMPLE = {
+    vehicle: {
+      name: '예시 세단 2.0 터보', grade: '가상 모델 · 프리미엄',
+      year: 2019, km: 48200, fuel: '가솔린', displacement: '1,998cc',
+      transmission: '자동 8단', drive: '전륜구동', color: '은색', firstRegistered: '2019.06',
+    },
+    perf: { 'quarter-r': '판금·용접', trunk: '판금·용접', rad: '판금·용접' },
+    repairs: [
+      { panel: 'door-fl', type: '판금·도색', date: '2021-03-12', cost: 85 },
+      { panel: 'fender-l', type: '교환', date: '2021-03-12', cost: 120 },
+      { panel: 'quarter-r', type: '판금·도색', date: '2022-07-04', cost: 60 },
+      { panel: 'trunk', type: '교환', date: '2020-11-23', cost: 95 },
+    ],
+    maintenance: [
+      { date: '2024-08-14', km: 47100, item: '엔진오일 교환' },
+      { date: '2023-09-02', km: 38900, item: '브레이크 패드 교환' },
+      { date: '2022-11-20', km: 29800, item: '엔진오일 교환' },
+      { date: '2021-05-03', km: 17600, item: '리콜 점검 입고' },
+      { date: '2020-04-18', km: 9800, item: '엔진오일 교환' },
+    ],
+    price: {
+      asking: 2390, low: 2150, high: 2520,
+      trend: [2780, 2740, 2700, 2650, 2610, 2580, 2540, 2500, 2470, 2440, 2410, 2390],
+    },
+  };
+
+  const validate = (d) => {
+    const ok = d && typeof d === 'object' && d.vehicle && typeof d.vehicle === 'object'
+      && d.perf && typeof d.perf === 'object' && Array.isArray(d.repairs);
+    if (!ok) throw new Error('응답 형식이 올바르지 않아요');
+    return {
+      ...d,
+      maintenance: Array.isArray(d.maintenance) ? d.maintenance : [],
+      price: d.price && Array.isArray(d.price.trend) ? d.price : null,
+    };
+  };
+
+  const fetchReport = async (plate) => {
+    const api = window.MALGEUN_API_URL;
+    if (!api) return { ...EXAMPLE, isExample: true };
+    const res = await fetch(`${api}?plate=${encodeURIComponent(plate)}`, { headers: { Accept: 'application/json' } });
+    if (!res.ok) throw new Error(`조회 서버가 ${res.status} 응답을 보냈어요`);
+    return { ...validate(await res.json()), isExample: false };
+  };
+
+  /* ---------- helpers ---------- */
+  const won = (n) => `${Number(n).toLocaleString('ko-KR')}만원`;
+  const dot = (cls, text) => el('span', { class: `rp-chip ${cls}`, text });
+  const section_ = (title, ...kids) => el('section', { class: 'rp-card' }, el('h3', { class: 'rp-title', text: title }), ...kids);
+
+  const carSide = () => {
+    const s = svg('svg', { viewBox: '0 0 160 64', class: 'rp-car', 'aria-hidden': 'true' });
+    s.append(
+      svg('path', { d: 'M8 46 C8 38 14 34 24 32 L44 18 C48 15 52 14 58 14 L104 14 C112 14 118 17 124 24 L138 32 C148 34 152 38 152 46 L152 50 L8 50 Z', fill: '#DDE4EC' }),
+      svg('path', { d: 'M48 20 L60 18 L76 18 L76 32 L36 32 Z', fill: '#F7F9FB' }),
+      svg('path', { d: 'M82 18 L104 18 C109 18 113 20 117 25 L122 32 L82 32 Z', fill: '#F7F9FB' }),
+      svg('circle', { cx: 38, cy: 50, r: 10, fill: '#2B3645' }),
+      svg('circle', { cx: 122, cy: 50, r: 10, fill: '#2B3645' }),
+      svg('circle', { cx: 38, cy: 50, r: 4, fill: '#C9D2DE' }),
+      svg('circle', { cx: 122, cy: 50, r: 4, fill: '#C9D2DE' }),
+    );
+    return s;
+  };
+
+  /* ---------- diagram colour modes ---------- */
+  const LIGHT = '#EEF2F6';
+  const MODES = {
+    result: {
+      label: '비교 결과',
+      paint: (r) => ({ fill: STATUS[r.status].color, label: STATUS[r.status].label }),
+      legend: Object.values(STATUS).map((v) => [v.color, v.label]),
+    },
+    perf: {
+      label: '성능점검기록부',
+      paint: (r) => ({ fill: { '판금·용접': '#F04438', 교환: '#3B82F6', 부식: '#FFD166' }[r.mark] || LIGHT, label: r.mark }),
+      legend: [[LIGHT, '정상'], ['#F04438', '판금·용접'], ['#3B82F6', '교환'], ['#FFD166', '부식']],
+    },
+    repair: {
+      label: '보험 수리 이력',
+      paint: (r) => {
+        const t = r.types;
+        if (!t.length) return { fill: LIGHT, label: '이력 없음' };
+        if (t.length > 1) return { fill: '#8B5CF6', label: t.join('·') };
+        return { fill: t[0] === '교환' ? '#3B82F6' : '#F04438', label: t[0] };
+      },
+      legend: [[LIGHT, '이력 없음'], ['#F04438', '판금·도색'], ['#3B82F6', '교환'], ['#8B5CF6', '둘 다']],
+    },
+  };
+
+  const legendList = (items) => {
+    const ul = el('ul', { class: 'diag-legend diag-legend-row' });
+    items.forEach(([color, text]) => {
+      const sw = el('i', { class: 'swatch' });
+      sw.style.background = color;
+      ul.append(el('li', {}, sw, el('span', { text })));
+    });
+    return ul;
+  };
+
+  const skeletonChips = (results, mode) => {
+    const wrap = el('div', { class: 'rp-skel' });
+    wrap.append(el('p', { class: 'rp-sub', text: '주요골격 (도면에는 표시되지 않아요)' }));
+    const row = el('div', { class: 'rp-chips' });
+    results.filter((r) => r.group === '주요골격').forEach((r) => {
+      const p = MODES[mode].paint(r);
+      const c = el('span', { class: 'rp-pill' });
+      const sw = el('i', { class: 'swatch' });
+      sw.style.background = p.fill;
+      c.append(sw, document.createTextNode(`${r.name}`));
+      c.title = `${r.name}: ${p.label}`;
+      row.append(c);
+    });
+    wrap.append(row);
+    return wrap;
+  };
+
+  /* ---------- charts ---------- */
+  const priceChart = (trend) => {
+    const W = 320, H = 130, L = 44, R = 10, T = 12, B = 22;
+    const min = Math.min(...trend), max = Math.max(...trend);
+    const lo = Math.floor((min - 40) / 50) * 50, hi = Math.ceil((max + 40) / 50) * 50;
+    const x = (i) => L + (i / (trend.length - 1)) * (W - L - R);
+    const y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+    const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'rp-chart', role: 'img', 'aria-label': '최근 12개월 가격 추이 예시 그래프' });
+    [lo, (lo + hi) / 2, hi].forEach((v) => {
+      s.append(svg('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: '#E3E8EF' }));
+      const t = svg('text', { x: L - 6, y: y(v) + 3, 'text-anchor': 'end', 'font-size': 9, fill: '#6B7787' });
+      t.textContent = Math.round(v).toLocaleString('ko-KR');
+      s.append(t);
+    });
+    s.append(svg('polyline', { points: trend.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' '), fill: 'none', stroke: '#F04438', 'stroke-width': 2.2, 'stroke-linejoin': 'round' }));
+    s.append(svg('circle', { cx: x(trend.length - 1), cy: y(trend[trend.length - 1]), r: 4, fill: '#F04438' }));
+    [['12개월 전', L, 'start'], ['현재', W - R, 'end']].forEach(([txt, xx, anchor]) => {
+      const t = svg('text', { x: xx, y: H - 6, 'text-anchor': anchor, 'font-size': 9, fill: '#6B7787' });
+      t.textContent = txt;
+      s.append(t);
+    });
+    return s;
+  };
+
+  /* ---------- sections ---------- */
+  const buildReport = (data, plate) => {
+    const v = data.vehicle;
+    const results = E.analyse({ perf: data.perf, repairs: data.repairs });
+    const counts = { ok: 0, match: 0, mismatch: 0, typediff: 0, unins: 0 };
+    results.forEach((r) => { counts[r.status] += 1; });
+    const op = E.opinion(counts, data.repairs.length);
+    const attention = counts.mismatch + counts.typediff + counts.unins;
+    const frag = document.createDocumentFragment();
+
+    // 1) example banner
+    if (data.isExample) {
+      frag.append(el('div', { class: 'rp-banner' },
+        el('strong', { text: '예시 리포트 · 실제 조회 결과가 아니에요' }),
+        el('span', { text: `입력하신 번호(${plate})의 차량 정보가 아니라 화면 구성을 보여 드리는 가상의 데이터입니다.` })));
+    }
+
+    // 2) vehicle header
+    const meta = [v.year ? `${v.year}년형` : '', v.km ? `${Number(v.km).toLocaleString('ko-KR')}km` : '', v.fuel].filter(Boolean).join(' · ');
+    frag.append(el('section', { class: 'rp-card rp-head' },
+      el('div', {},
+        el('p', { class: 'rp-plate', text: data.isExample ? `입력 번호 ${plate}` : plate }),
+        el('h3', { class: 'rp-name', text: v.name || '차량' }),
+        el('p', { class: 'rp-meta', text: meta }),
+        v.grade ? el('p', { class: 'rp-meta', text: v.grade }) : ''),
+      carSide()));
+
+    // 3) verdict with filter tabs
+    const verdict = el('section', { class: `rp-card rp-verdict rp-verdict-${op.level}` });
+    verdict.append(el('div', { class: 'rp-verdict-top' },
+      el('span', { class: 'rp-warn-icon', 'aria-hidden': 'true', text: op.level === 'ok' ? '✓' : '!' }),
+      el('div', {}, el('h3', { class: 'rp-verdict-title', text: attention ? `확인이 필요한 부위 ${attention}곳` : '기록에서 차이가 보이지 않아요' }),
+        el('p', { class: 'rp-meta', text: op.title }))));
+    const FILTERS = [['all', '전체'], ['mismatch', '불일치'], ['check', '확인 필요'], ['match', '일치']];
+    const tabs = el('div', { class: 'rp-tabs', role: 'group', 'aria-label': '비교 결과 필터' });
+    const list = el('ul', { class: 'rp-findings' });
+    const draw = (key) => {
+      list.replaceChildren();
+      const rows = results.filter((r) => r.status !== 'ok' && (key === 'all'
+        || (key === 'mismatch' && r.status === 'mismatch')
+        || (key === 'check' && (r.status === 'typediff' || r.status === 'unins'))
+        || (key === 'match' && r.status === 'match')));
+      if (!rows.length) list.append(el('li', { class: 'rp-empty', text: '해당하는 부위가 없어요.' }));
+      rows.forEach((r) => {
+        const cls = r.status === 'mismatch' ? 'bad' : (r.status === 'match' ? 'ok' : 'warn');
+        list.append(el('li', { class: `rp-find rp-find-${cls}` }, el('strong', { text: `${r.name}${r.group === '주요골격' ? ' · 골격' : ''}` }), el('small', { text: E.findingText(r) })));
+      });
+      tabs.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.key === key)));
+    };
+    FILTERS.forEach(([key, label]) => {
+      const b = el('button', { type: 'button', 'data-key': key, 'aria-pressed': 'false', text: label });
+      b.addEventListener('click', () => draw(key));
+      tabs.append(b);
+    });
+    verdict.append(tabs, list);
+    frag.append(verdict);
+    draw('all');
+
+    // 4) orange alert
+    if (counts.mismatch) {
+      frag.append(el('details', { class: 'rp-alert' },
+        el('summary', { text: `성능점검기록부와 보험 수리 이력이 다른 부위 ${counts.mismatch}곳` }),
+        el('p', { text: op.body })));
+    }
+
+    // 5) panel diagram with mode tabs
+    const diagBox = el('div', { class: 'rp-diag' });
+    const modeTabs = el('div', { class: 'rp-tabs', role: 'group', 'aria-label': '도면 보기 방식' });
+    const drawDiag = (mode) => {
+      diagBox.replaceChildren(
+        el('div', { class: 'diag-wrap diag-wrap-rp' }, E.diagram(results, MODES[mode].paint), legendList(MODES[mode].legend)),
+        skeletonChips(results, mode));
+      modeTabs.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.key === mode)));
+    };
+    Object.entries(MODES).forEach(([key, m]) => {
+      const b = el('button', { type: 'button', 'data-key': key, 'aria-pressed': 'false', text: m.label });
+      b.addEventListener('click', () => drawDiag(key));
+      modeTabs.append(b);
+    });
+    frag.append(section_('외판·골격 주요 상태', modeTabs, diagBox));
+    drawDiag('result');
+
+    // 6) CTA to checklist
+    frag.append(el('a', { class: 'rp-cta', href: '#checklist' },
+      el('strong', { text: '계약 전에 한 번 더' }),
+      el('span', { text: '체크리스트로 직접 확인할 항목 챙기기 →' })));
+
+    // 7) price (only when provided)
+    if (data.price) {
+      const p = data.price;
+      const pos = p.high > p.low && p.asking != null ? Math.max(0, Math.min(100, ((p.asking - p.low) / (p.high - p.low)) * 100)) : null;
+      const bar = pos === null ? '' : el('div', { class: 'rp-bar' }, el('span', { class: 'rp-bar-mark' }), el('div', { class: 'rp-bar-labels' }, el('span', { text: won(p.low) }), el('span', { text: won(p.high) })));
+      if (bar) bar.firstChild.style.left = `${pos}%`;
+      frag.append(section_(`가격 추이${data.isExample ? ' (예시 수치)' : ''}`,
+        priceChart(p.trend),
+        el('div', { class: 'rp-pricecards' },
+          el('div', {}, el('small', { text: '판매가' }), el('strong', { text: p.asking != null ? won(p.asking) : '-' })),
+          el('div', {}, el('small', { text: '시세 범위' }), el('strong', { text: `${won(p.low)} ~ ${won(p.high)}` }))),
+        bar));
+    }
+
+    // 8) spec table
+    const specs = [['최초 등록', v.firstRegistered], ['연료', v.fuel], ['배기량', v.displacement], ['변속기', v.transmission], ['구동 방식', v.drive], ['색상', v.color]].filter(([, val]) => val);
+    if (specs.length) {
+      const dl = el('dl', { class: 'rp-specs' });
+      specs.forEach(([k, val]) => dl.append(el('dt', { text: k }), el('dd', { text: String(val) })));
+      frag.append(section_('모델 정보', el('div', { class: 'rp-model' }, carSide(), dl)));
+    }
+
+    // 9) repair events grouped by date
+    if (data.repairs.length) {
+      const groups = {};
+      data.repairs.forEach((r) => { (groups[r.date || '날짜 미상'] = groups[r.date || '날짜 미상'] || []).push(r); });
+      const cards = el('div', { class: 'rp-events' });
+      Object.keys(groups).sort().reverse().forEach((date) => {
+        const rows = groups[date];
+        const total = rows.reduce((s, r) => s + (r.cost || 0), 0);
+        const ids = new Set(rows.map((r) => r.panel));
+        const typeOf = Object.fromEntries(rows.map((r) => [r.panel, r.type]));
+        const mini = E.diagram(results, (r) => (ids.has(r.id)
+          ? { fill: typeOf[r.id] === '교환' ? '#3B82F6' : '#F04438', label: typeOf[r.id] }
+          : { fill: LIGHT, label: '해당 없음' }));
+        mini.setAttribute('class', 'diagram diagram-mini');
+        const ul = el('ul', { class: 'rp-event-rows' });
+        rows.forEach((r) => ul.append(el('li', {}, el('span', { text: E.LABEL[r.panel] || r.panel }), dot(r.type === '교환' ? 'chip-blue' : 'chip-red', r.type), el('em', { text: r.cost == null ? '-' : won(r.cost) }))));
+        cards.append(el('article', { class: 'rp-event' },
+          el('header', {}, el('strong', { text: date.replace(/-/g, '.') }), el('span', { text: total ? `합계 ${won(total)}` : '' })),
+          el('div', { class: 'rp-event-body' }, mini, ul)));
+      });
+      frag.append(section_('보험 수리 내역', cards));
+    }
+
+    // 10) maintenance history + mileage consistency
+    if (data.maintenance.length) {
+      const recs = [...data.maintenance].sort((a, b) => a.date.localeCompare(b.date));
+      const reversals = recs.filter((r, i) => i > 0 && r.km < recs[i - 1].km).length;
+      const ul = el('ul', { class: 'rp-maint' });
+      [...recs].reverse().forEach((r) => ul.append(el('li', {}, el('time', { text: r.date.replace(/-/g, '.') }), el('span', { text: r.item }), el('em', { text: `${Number(r.km).toLocaleString('ko-KR')}km` }))));
+      frag.append(section_('정비 이력',
+        el('p', { class: `rp-mileage rp-mileage-${reversals ? 'bad' : 'ok'}`, text: reversals ? `주행거리가 줄어든 구간 ${reversals}곳` : '정비 기록상 주행거리 흐름이 자연스러워요' }),
+        ul));
+    }
+
+    // 11) footer
+    frag.append(el('p', { class: 'rp-foot', text: '※ 입력된 기록만으로 만든 참고용 리포트입니다. 기록에 없는 수리는 반영되지 않으며, 최종 판단은 직접 점검과 전문가 확인으로 하세요.' }));
+    const again = el('button', { type: 'button', class: 'btn btn-sm btn-outline-dark rp-again', text: '다른 번호로 조회하기' });
+    again.addEventListener('click', () => { document.getElementById('plate').focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    frag.append(again);
+    return frag;
+  };
+
+  /* ---------- wiring ---------- */
+  const msg = document.getElementById('plateMsg');
+  const say = (text, bad) => { msg.textContent = text; msg.classList.toggle('is-error', !!bad); };
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const plate = form.plate.value.trim();
+    if (!PLATE.test(plate)) {
+      say('차량번호 형식을 확인해 주세요. (예: 12가 3456)', true);
+      form.plate.focus();
+      return;
+    }
+    say('');
+    section.hidden = false;
+    root.replaceChildren(el('p', { class: 'rp-loading', text: '리포트를 만드는 중…' }));
+    try {
+      const data = await fetchReport(plate);
+      root.replaceChildren(buildReport(data, plate));
+    } catch (err) {
+      root.replaceChildren(el('p', { class: 'rp-error', role: 'alert', text: `조회하지 못했어요. ${err.message}` }));
+    }
+    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+})();

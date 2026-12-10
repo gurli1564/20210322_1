@@ -211,15 +211,18 @@
     return n;
   };
 
-  const diagram = (results) => {
+  const defaultPaint = (r) => ({ fill: STATUS[r.status].color, label: STATUS[r.status].label });
+
+  const diagram = (results, paint = defaultPaint) => {
     const root = svg('svg', { viewBox: '0 0 240 320', role: 'img', class: 'diagram', 'aria-label': '차량 상단 투시도: 부위별 기록 비교 결과' });
     root.append(svg('rect', { x: 36, y: 4, width: 168, height: 312, rx: 52, fill: '#F7F9FB', stroke: '#C9D2DE', 'stroke-width': 2 }));
     const byId = Object.fromEntries(results.map((r) => [r.id, r]));
     Object.entries(ZONES).forEach(([id, [x, y, w, h]]) => {
       const r = byId[id];
-      const rect = svg('rect', { x, y, width: w, height: h, rx: 8, fill: STATUS[r.status].color, stroke: '#C9D2DE' });
+      const p = paint(r);
+      const rect = svg('rect', { x, y, width: w, height: h, rx: 8, fill: p.fill, stroke: '#C9D2DE' });
       const t = svg('title');
-      t.textContent = `${r.name}: ${STATUS[r.status].label}`;
+      t.textContent = `${r.name}: ${p.label}`;
       rect.append(t);
       root.append(rect);
     });
@@ -366,4 +369,6 @@
     isExample = false;
     out.replaceChildren(el('p', { class: 'out-empty', text: '값을 입력하고 리포트 만들기를 누르면 여기에 리포트가 나타나요.' }));
   });
+  // Shared with lookup.js (the plate-number report screen)
+  window.MalgeunEngine = { PANELS, LABEL, ZONES, STATUS, analyse, findingText, opinion, diagram, el, svg };
 })();
